@@ -58,8 +58,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             return
         }
 
+        let strings = AppStrings(language: model.config.language)
         let severity = snapshot.severity(now: model.now, refreshIntervalSeconds: model.config.refreshIntervalSeconds)
-        let statusLabel = snapshot.statusLabel(now: model.now, refreshIntervalSeconds: model.config.refreshIntervalSeconds)
+        let statusLabel = snapshot.statusLabel(now: model.now, refreshIntervalSeconds: model.config.refreshIntervalSeconds, language: model.config.language)
 
         switch severity {
         case .healthy:
@@ -72,13 +73,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         button.image?.isTemplate = true
         button.imagePosition = .imageLeading
         button.title = snapshot.connected && model.config.showsMenuBarText
-            ? " \(snapshot.menuBarSummary(metric: model.config.menuBarMetric, now: model.now, refreshIntervalSeconds: model.config.refreshIntervalSeconds))"
+            ? " \(snapshot.menuBarSummary(metric: model.config.menuBarMetric, now: model.now, refreshIntervalSeconds: model.config.refreshIntervalSeconds, language: model.config.language))"
             : ""
 
         if let stats = snapshot.stats, snapshot.connected {
-            button.toolTip = "Sub2API \(statusLabel) - Today \(StatusFormatters.currency(stats.todayActualCost)), RPM \(String(format: "%.1f", stats.rpm))"
+            button.toolTip = strings.statusTooltip(statusLabel: statusLabel, todayCost: StatusFormatters.currency(stats.todayActualCost), rpm: String(format: "%.1f", stats.rpm))
         } else {
-            button.toolTip = "Sub2API \(statusLabel)"
+            button.toolTip = strings.sub2APIStatus(statusLabel)
         }
     }
 }

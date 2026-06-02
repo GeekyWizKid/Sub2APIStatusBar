@@ -5,6 +5,8 @@ struct LoginPanel: View {
     @ObservedObject var model: MonitorViewModel
     @FocusState private var focusedField: FocusedLoginField?
 
+    private var strings: AppStrings { AppStrings(language: model.settingsDraft.language) }
+
     private var formState: LoginFormState {
         LoginFormState(
             baseURL: model.settingsDraft.baseURL,
@@ -23,7 +25,7 @@ struct LoginPanel: View {
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Sub2API")
                         .font(.title2.bold())
-                    Text("Connect your server")
+                    Text(strings.connectYourServer)
                         .font(.callout)
                         .foregroundStyle(.secondary)
                 }
@@ -33,23 +35,23 @@ struct LoginPanel: View {
                 AccountListSection(model: model)
             }
 
-            OnboardingChecklistView(checklist: checklist)
+            OnboardingChecklistView(checklist: checklist, language: model.settingsDraft.language)
 
             VStack(alignment: .leading, spacing: 12) {
-                TextField("Server URL", text: $model.settingsDraft.baseURL)
+                TextField(strings.serverURL, text: $model.settingsDraft.baseURL)
                     .textFieldStyle(.roundedBorder)
                     .focused($focusedField, equals: .serverURL)
 
-                TextField("Account", text: $model.loginEmail)
+                TextField(strings.account, text: $model.loginEmail)
                     .textFieldStyle(.roundedBorder)
                     .focused($focusedField, equals: .email)
 
-                SecureField("Password", text: $model.loginPassword)
+                SecureField(strings.text(en: "Password", zhHans: "密码"), text: $model.loginPassword)
                     .textFieldStyle(.roundedBorder)
                     .focused($focusedField, equals: .password)
 
                 HStack {
-                    Text("Refresh")
+                    Text(strings.refresh)
                         .font(.callout)
                         .foregroundStyle(.secondary)
                     Slider(value: $model.settingsDraft.refreshIntervalSeconds, in: 5...300, step: 5)
@@ -77,7 +79,7 @@ struct LoginPanel: View {
                     } else {
                         Image(systemName: "key.fill")
                     }
-                    Text(model.isLoggingIn ? "Connecting..." : "Login")
+                    Text(model.isLoggingIn ? strings.connecting : strings.login)
                 }
                 .frame(maxWidth: .infinity)
             }
@@ -88,9 +90,9 @@ struct LoginPanel: View {
             Divider()
 
             VStack(alignment: .leading, spacing: 8) {
-                Text("Manual token")
+                Text(strings.manualToken)
                     .font(.headline)
-                SecureField("Bearer Token", text: $model.settingsDraft.authToken)
+                SecureField(strings.bearerToken, text: $model.settingsDraft.authToken)
                     .textFieldStyle(.roundedBorder)
                     .focused($focusedField, equals: .token)
                 Button {
@@ -102,7 +104,7 @@ struct LoginPanel: View {
                     )
                     model.saveSettings()
                 } label: {
-                    Label("Save Token", systemImage: "square.and.arrow.down")
+                    Label(strings.saveToken, systemImage: "square.and.arrow.down")
                 }
                 .disabled(model.settingsDraft.authToken.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             }
@@ -113,7 +115,7 @@ struct LoginPanel: View {
                 Button {
                     model.openURL(model.settingsDraft.baseURL)
                 } label: {
-                    Label("Open Server", systemImage: "safari")
+                    Label(strings.openServer, systemImage: "safari")
                 }
                 .disabled(model.settingsDraft.baseURL.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
 
@@ -122,7 +124,7 @@ struct LoginPanel: View {
                 Button {
                     model.quit()
                 } label: {
-                    Label("Quit", systemImage: "power")
+                    Label(strings.quit, systemImage: "power")
                 }
             }
             .buttonStyle(.borderless)
@@ -161,11 +163,14 @@ struct LoginPanel: View {
 
 struct OnboardingChecklistView: View {
     let checklist: OnboardingChecklist
+    var language: AppLanguage = .en
+
+    private var strings: AppStrings { AppStrings(language: language) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 9) {
             HStack {
-                Text("Connection Checklist")
+                Text(strings.connectionChecklist)
                     .font(.headline)
                 Spacer()
                 Text(checklist.summary)
@@ -211,7 +216,7 @@ struct AccountListSection: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 8) {
-            Text("Accounts")
+            Text(AppStrings(language: model.settingsDraft.language).accounts)
                 .font(.headline)
 
             ForEach(model.config.accounts) { account in

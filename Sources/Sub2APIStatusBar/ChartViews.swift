@@ -3,13 +3,16 @@ import Sub2APIStatusCore
 
 struct ModelDistributionView: View {
     let models: [ModelUsageSummary]
+    var language: AppLanguage = .en
+
+    private var strings: AppStrings { AppStrings(language: language) }
 
     private var visibleModels: [ModelUsageDisplay] {
         ModelUsageDisplay.make(models)
     }
 
     var body: some View {
-        SectionBlock(title: "Model Distribution") {
+        SectionBlock(title: strings.text(en: "Model Distribution", zhHans: "模型分布")) {
             VStack(spacing: 0) {
                 ForEach(visibleModels) { item in
                     VStack(spacing: 8) {
@@ -55,6 +58,7 @@ struct ModelDistributionView: View {
 
 struct UsageTrendSection: View {
     let state: UsageTrendDisplayState
+    var language: AppLanguage = .en
     @State private var selectedMode: UsageTrendMode = .tokens
 
     var body: some View {

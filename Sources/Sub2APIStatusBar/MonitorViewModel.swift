@@ -320,7 +320,7 @@ final class MonitorViewModel: ObservableObject {
         )
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(report, forType: .string)
-        updateStatusMessage = "Diagnostics copied."
+        updateStatusMessage = AppStrings(language: config.language).text(en: "Diagnostics copied.", zhHans: "诊断已复制。")
     }
 
     func copySupportBundle() {
@@ -332,7 +332,7 @@ final class MonitorViewModel: ObservableObject {
         )
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(report, forType: .string)
-        updateStatusMessage = "Support bundle copied."
+        updateStatusMessage = AppStrings(language: config.language).text(en: "Support bundle copied.", zhHans: "支持包已复制。")
     }
 
     func copyUsageReport() {
@@ -344,7 +344,7 @@ final class MonitorViewModel: ObservableObject {
         )
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(report, forType: .string)
-        updateStatusMessage = "Usage report copied."
+        updateStatusMessage = AppStrings(language: config.language).text(en: "Usage report copied.", zhHans: "用量报告已复制。")
     }
 
     func copySocialShareCard() {
@@ -358,10 +358,10 @@ final class MonitorViewModel: ObservableObject {
         pasteboard.clearContents()
         if let image = SocialShareCardRenderer.image(for: summary) {
             pasteboard.writeObjects([image, NSString(string: summary.shareText)])
-            updateStatusMessage = "Share card copied."
+            updateStatusMessage = AppStrings(language: config.language).text(en: "Share card copied.", zhHans: "分享卡片已复制。")
         } else {
             pasteboard.setString(summary.shareText, forType: .string)
-            updateStatusMessage = "Share text copied."
+            updateStatusMessage = AppStrings(language: config.language).text(en: "Share text copied.", zhHans: "分享文本已复制。")
         }
     }
 
