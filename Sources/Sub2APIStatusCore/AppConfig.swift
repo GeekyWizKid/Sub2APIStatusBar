@@ -8,13 +8,19 @@ public enum AppLanguage: String, Codable, CaseIterable, Identifiable, Sendable {
     public var id: String { rawValue }
 
     public var displayName: String {
+        AppStrings(language: .en).languageDisplayName(self)
+    }
+
+    public func resolved(preferredLanguages: [String] = Locale.preferredLanguages) -> AppLanguage {
         switch self {
+        case .en, .zhHans:
+            return self
         case .auto:
-            "Auto"
-        case .zhHans:
-            "简体中文"
-        case .en:
-            "English"
+            let preferred = preferredLanguages.first?.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() ?? ""
+            if preferred == "zh" || preferred.hasPrefix("zh-") {
+                return .zhHans
+            }
+            return .en
         }
     }
 

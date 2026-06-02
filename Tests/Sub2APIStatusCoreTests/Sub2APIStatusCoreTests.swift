@@ -30,6 +30,21 @@ import Testing
     #expect(config.showsMenuBarText == false)
 }
 
+@Test func appLanguageResolvesAutoFromPreferredLanguages() {
+    #expect(AppLanguage.auto.resolved(preferredLanguages: ["zh-Hans-US"]) == .zhHans)
+    #expect(AppLanguage.auto.resolved(preferredLanguages: ["zh-CN"]) == .zhHans)
+    #expect(AppLanguage.auto.resolved(preferredLanguages: ["en-US"]) == .en)
+    #expect(AppLanguage.en.resolved(preferredLanguages: ["zh-Hans"]) == .en)
+    #expect(AppLanguage.zhHans.resolved(preferredLanguages: ["en-US"]) == .zhHans)
+}
+
+@Test func appStringsReturnLocalizedStaticLabels() {
+    #expect(AppStrings(language: .en).settings == "Settings")
+    #expect(AppStrings(language: .zhHans).settings == "设置")
+    #expect(AppStrings(language: .en).languageDisplayName(.auto) == "Auto")
+    #expect(AppStrings(language: .zhHans).languageDisplayName(.auto) == "自动")
+}
+
 private func pngSize(_ data: Data) -> (width: Int, height: Int)? {
     guard data.count >= 24 else {
         return nil
