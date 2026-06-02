@@ -22,12 +22,14 @@ public struct SocialShareSummary: Equatable, Sendable {
     public static func make(
         config: AppConfig,
         snapshot: MonitorSnapshot,
-        now: Date = Date()
+        now: Date = Date(),
+        language: AppLanguage? = nil
     ) -> SocialShareSummary {
+        let strings = AppStrings(language: language ?? .en)
         let stats = snapshot.stats
-        let topModel = topModelText(snapshot.modelDistribution)
-        let quota = topQuotaText(snapshot.subscriptionSummary)
-        let trend = trendText(snapshot.trend)
+        let topModel = topModelText(snapshot.modelDistribution, strings: strings)
+        let quota = topQuotaText(snapshot.subscriptionSummary, strings: strings)
+        let trend = trendText(snapshot.trend, strings: strings)
         let unitCost = StatusFormatters.costPerMillionTokens(
             cost: stats?.todayActualCost ?? 0,
             tokens: stats?.todayTokens ?? 0
@@ -39,31 +41,32 @@ public struct SocialShareSummary: Equatable, Sendable {
         let tokens = StatusFormatters.compactNumber(todayTokens)
         let spend = StatusFormatters.currency(stats?.todayActualCost ?? 0)
         let requests = StatusFormatters.menuBarCount(stats?.todayRequests ?? 0)
-        let persona = "Build Log"
-        let punchline = punchlineText(tokens: tokens, todayTokens: todayTokens)
-        let privacy = "No prompts. No keys."
+        let persona = strings.text(en: "Build Log", zhHans: "构建日志")
+        let punchline = punchlineText(tokens: tokens, todayTokens: todayTokens, strings: strings)
+        let privacy = strings.text(en: "No prompts. No keys.", zhHans: "不含提示词。不含密钥。")
         let badges = [
             spend,
-            topModelBadgeText(snapshot.modelDistribution),
-            quotaBadgeText(snapshot.subscriptionSummary),
+            topModelBadgeText(snapshot.modelDistribution, strings: strings),
+            quotaBadgeText(snapshot.subscriptionSummary, strings: strings),
         ]
 
         let title = todayTokens > 0
-            ? "\(tokens) AI tokens today"
-            : "My AI usage receipt"
-        let tagline = "A public-safe AI work counter."
+            ? strings.text(en: "\(tokens) AI tokens today", zhHans: "今日 \(tokens) AI 令牌")
+            : strings.text(en: "My AI usage receipt", zhHans: "我的 AI 用量小票")
+        let tagline = strings.text(en: "A public-safe AI work counter.", zhHans: "一张可公开分享的 AI 工作计数卡。")
+        let primaryLabel = strings.text(en: "AI tokens today", zhHans: "今日 AI 令牌")
 
         let lines = [
             title,
             persona,
             punchline,
-            "\(spend) spend | \(requests) requests | \(unitCost)",
-            "Top model: \(topModel)",
-            "Quota: \(quota)",
-            "Trend: \(trend)",
+            strings.text(en: "\(spend) spend | \(requests) requests | \(unitCost)", zhHans: "花费 \(spend) | \(requests) 次请求 | \(unitCost)"),
+            strings.text(en: "Top model: \(topModel)", zhHans: "主要模型：\(topModel)"),
+            strings.text(en: "Quota: \(quota)", zhHans: "配额：\(quota)"),
+            strings.text(en: "Trend: \(trend)", zhHans: "趋势：\(trend)"),
             privacy,
-            "Made visible by Sub2API Status Bar.",
-            "#AIUsage #BuildInPublic",
+            strings.text(en: "Made visible by Sub2API Status Bar.", zhHans: "由 Sub2API Status Bar 可视化。"),
+            strings.text(en: "#AIUsage #BuildInPublic", zhHans: "#AI用量 #公开构建"),
         ]
 
         return SocialShareSummary(
@@ -73,7 +76,7 @@ public struct SocialShareSummary: Equatable, Sendable {
             punchlineText: punchline,
             privacyText: privacy,
             primaryMetric: tokens,
-            primaryLabel: "AI tokens today",
+            primaryLabel: primaryLabel,
             spendText: spend,
             requestsText: requests,
             topModelText: topModel,
@@ -87,53 +90,53 @@ public struct SocialShareSummary: Equatable, Sendable {
         )
     }
 
-    private static func punchlineText(tokens: String, todayTokens: Int64) -> String {
+    private static func punchlineText(tokens _: String, todayTokens: Int64, strings: AppStrings) -> String {
         guard todayTokens > 0 else {
-            return "The dashboard is ready for the next run."
+            return strings.text(en: "The dashboard is ready for the next run.", zhHans: "仪表盘已准备好记录下一次运行。")
         }
-        return "The AI work counter for today."
+        return strings.text(en: "The AI work counter for today.", zhHans: "今日 AI 工作计数器。")
     }
 
-    private static func topModelText(_ models: [ModelUsageSummary]?) -> String {
+    private static func topModelText(_ models: [ModelUsageSummary]?, strings: AppStrings) -> String {
         guard let models, let top = models.max(by: { $0.actualCost < $1.actualCost }) else {
-            return "No model data yet"
+            return strings.text(en: "No model data yet", zhHans: "暂无模型数据")
         }
 
         let totalCost = models.map(\.actualCost).reduce(0, +)
         let costShare = totalCost > 0 ? top.actualCost / totalCost : 0
-        return "\(top.model) (\(StatusFormatters.percent(costShare)) cost)"
+        return strings.text(en: "\(top.model) (\(StatusFormatters.percent(costShare)) cost)", zhHans: "\(top.model)（成本占比 \(StatusFormatters.percent(costShare))）")
     }
 
-    private static func topQuotaText(_ summary: SubscriptionSummary?) -> String {
-        guard let quota = topQuota(summary) else {
-            return "No quota pressure"
+    private static func topQuotaText(_ summary: SubscriptionSummary?, strings: AppStrings) -> String {
+        guard let quota = topQuota(summary, strings: strings) else {
+            return strings.text(en: "No quota pressure", zhHans: "暂无配额压力")
         }
 
-        let resetText = quota.resetInSeconds.map { ", resets in \(StatusFormatters.duration(seconds: $0))" } ?? ""
+        let resetText = quota.resetInSeconds.map { strings.text(en: ", resets in \(StatusFormatters.duration(seconds: $0))", zhHans: "，\(StatusFormatters.duration(seconds: $0)) 后重置") } ?? ""
         return "\(quota.name) \(StatusFormatters.percent(quota.progress))\(resetText)"
     }
 
-    private static func quotaBadgeText(_ summary: SubscriptionSummary?) -> String {
-        guard let quota = topQuota(summary) else {
-            return "no quota pressure"
+    private static func quotaBadgeText(_ summary: SubscriptionSummary?, strings: AppStrings) -> String {
+        guard let quota = topQuota(summary, strings: strings) else {
+            return strings.text(en: "no quota pressure", zhHans: "无配额压力")
         }
-        return "\(StatusFormatters.percent(quota.progress)) quota"
+        return strings.text(en: "\(StatusFormatters.percent(quota.progress)) quota", zhHans: "配额 \(StatusFormatters.percent(quota.progress))")
     }
 
-    private static func topModelBadgeText(_ models: [ModelUsageSummary]?) -> String {
+    private static func topModelBadgeText(_ models: [ModelUsageSummary]?, strings: AppStrings) -> String {
         guard let models, let top = models.max(by: { $0.actualCost < $1.actualCost }) else {
-            return "no model data"
+            return strings.text(en: "no model data", zhHans: "无模型数据")
         }
         return top.model
     }
 
-    private static func topQuota(_ summary: SubscriptionSummary?) -> (name: String, progress: Double, resetInSeconds: Double?)? {
+    private static func topQuota(_ summary: SubscriptionSummary?, strings: AppStrings) -> (name: String, progress: Double, resetInSeconds: Double?)? {
         summary?.subscriptions
             .flatMap { item in
                 [
-                    (name: "\(item.groupName) daily", progress: item.dailyProgress, resetInSeconds: item.dailyResetInSeconds),
-                    (name: "\(item.groupName) weekly", progress: item.weeklyProgress, resetInSeconds: item.weeklyResetInSeconds),
-                    (name: "\(item.groupName) monthly", progress: item.monthlyProgress, resetInSeconds: item.monthlyResetInSeconds),
+                    (name: strings.text(en: "\(item.groupName) daily", zhHans: "\(item.groupName) 日配额"), progress: item.dailyProgress, resetInSeconds: item.dailyResetInSeconds),
+                    (name: strings.text(en: "\(item.groupName) weekly", zhHans: "\(item.groupName) 周配额"), progress: item.weeklyProgress, resetInSeconds: item.weeklyResetInSeconds),
+                    (name: strings.text(en: "\(item.groupName) monthly", zhHans: "\(item.groupName) 月配额"), progress: item.monthlyProgress, resetInSeconds: item.monthlyResetInSeconds),
                 ]
             }
             .compactMap { candidate -> (name: String, progress: Double, resetInSeconds: Double?)? in
@@ -145,20 +148,20 @@ public struct SocialShareSummary: Equatable, Sendable {
             .max(by: { $0.progress < $1.progress })
     }
 
-    private static func trendText(_ trend: [TrendDataPoint]?) -> String {
+    private static func trendText(_ trend: [TrendDataPoint]?, strings: AppStrings) -> String {
         guard let trend, trend.count > 1, let latest = trend.last else {
-            return "Collecting baseline"
+            return strings.text(en: "Collecting baseline", zhHans: "正在收集基线")
         }
 
         let previous = trend.dropLast()
         let average = previous.map(\.totalTokens).reduce(0, +) / Int64(max(previous.count, 1))
         guard average > 0 else {
-            return "Collecting baseline"
+            return strings.text(en: "Collecting baseline", zhHans: "正在收集基线")
         }
 
         let delta = (Double(latest.totalTokens) - Double(average)) / Double(average)
         let sign = delta >= 0 ? "+" : ""
-        return "\(sign)\(percentText(abs(delta))) vs \(previous.count)-day avg"
+        return strings.text(en: "\(sign)\(percentText(abs(delta))) vs \(previous.count)-day avg", zhHans: "较 \(previous.count) 日均值 \(sign)\(percentText(abs(delta)))")
     }
 
     private static func skylineValues(_ trend: [TrendDataPoint]?, fallbackTokens: Int64) -> [Double] {

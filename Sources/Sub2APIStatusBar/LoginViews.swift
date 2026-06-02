@@ -139,7 +139,8 @@ struct LoginPanel: View {
     private var checklist: OnboardingChecklist {
         OnboardingChecklist.make(
             form: formState,
-            manualToken: model.settingsDraft.authToken
+            manualToken: model.settingsDraft.authToken,
+            language: model.settingsDraft.language
         )
     }
 

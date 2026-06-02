@@ -23,7 +23,8 @@ public struct OnboardingChecklist: Equatable, Sendable {
         self.summary = summary
     }
 
-    public static func make(form: LoginFormState, manualToken: String) -> OnboardingChecklist {
+    public static func make(form: LoginFormState, manualToken: String, language: AppLanguage = .en) -> OnboardingChecklist {
+        let strings = AppStrings(language: language)
         let hasURL = !form.baseURL.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         let hasAccount = !form.email.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         let hasPassword = !form.password.isEmpty
@@ -32,35 +33,35 @@ public struct OnboardingChecklist: Equatable, Sendable {
         let steps = [
             OnboardingStep(
                 id: "server-url",
-                title: "Server URL",
-                detail: "Root Sub2API address; /api/v1 is added automatically.",
+                title: strings.serverURL,
+                detail: strings.text(en: "Root Sub2API address; /api/v1 is added automatically.", zhHans: "Sub2API 根地址；/api/v1 会自动添加。"),
                 isComplete: hasURL
             ),
             OnboardingStep(
                 id: "account",
-                title: "Account",
-                detail: hasToken ? "Manual token can be saved without email login." : "Email used for Sub2API login.",
+                title: strings.account,
+                detail: hasToken ? strings.text(en: "Manual token can be saved without email login.", zhHans: "手动令牌无需邮箱登录即可保存。") : strings.text(en: "Email used for Sub2API login.", zhHans: "用于 Sub2API 登录的邮箱。"),
                 isComplete: hasAccount || hasToken
             ),
             OnboardingStep(
                 id: "credential",
-                title: "Password or token",
-                detail: "Login with a password, or paste a bearer token.",
+                title: strings.text(en: "Password or token", zhHans: "密码或令牌"),
+                detail: strings.text(en: "Login with a password, or paste a bearer token.", zhHans: "使用密码登录，或粘贴 bearer 令牌。"),
                 isComplete: hasPassword || hasToken
             ),
         ]
 
         let summary: String
         if hasURL, hasToken {
-            summary = "Ready to save token."
+            summary = strings.text(en: "Ready to save token.", zhHans: "可以保存令牌。")
         } else if form.canSubmit {
-            summary = "Ready to login."
+            summary = strings.text(en: "Ready to login.", zhHans: "可以登录。")
         } else {
             let missing = steps
                 .filter { !$0.isComplete }
-                .map(\.summaryName)
-                .joined(separator: ", ")
-            summary = "Add \(missing)."
+                .map { $0.summaryName(language: language) }
+                .joined(separator: strings.text(en: ", ", zhHans: "、"))
+            summary = strings.text(en: "Add \(missing).", zhHans: "请补充\(missing)。")
         }
 
         return OnboardingChecklist(steps: steps, summary: summary)
@@ -68,12 +69,15 @@ public struct OnboardingChecklist: Equatable, Sendable {
 }
 
 private extension OnboardingStep {
-    var summaryName: String {
+    func summaryName(language: AppLanguage) -> String {
+        let strings = AppStrings(language: language)
         switch id {
         case "server-url":
-            "server URL"
+            return strings.text(en: "server URL", zhHans: "服务器 URL")
+        case "credential":
+            return strings.text(en: "password or token", zhHans: "密码或令牌")
         default:
-            title.lowercased()
+            return strings.text(en: title.lowercased(), zhHans: title)
         }
     }
 }

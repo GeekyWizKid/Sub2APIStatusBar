@@ -315,7 +315,8 @@ final class MonitorViewModel: ObservableObject {
             config: config,
             snapshot: snapshot,
             appVersion: currentAppVersion,
-            notificationAuthorization: notificationAuthorization
+            notificationAuthorization: notificationAuthorization,
+            language: config.language
         )
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(report, forType: .string)
@@ -326,7 +327,8 @@ final class MonitorViewModel: ObservableObject {
         let report = SupportBundleReport.make(
             config: config,
             snapshot: snapshot,
-            appVersion: currentAppVersion
+            appVersion: currentAppVersion,
+            language: config.language
         )
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(report, forType: .string)
@@ -337,7 +339,8 @@ final class MonitorViewModel: ObservableObject {
         let report = UsageReport.make(
             config: config,
             snapshot: snapshot,
-            now: now
+            now: now,
+            language: config.language
         )
         NSPasteboard.general.clearContents()
         NSPasteboard.general.setString(report, forType: .string)
@@ -348,7 +351,8 @@ final class MonitorViewModel: ObservableObject {
         let summary = SocialShareSummary.make(
             config: config,
             snapshot: snapshot,
-            now: now
+            now: now,
+            language: config.language
         )
         let pasteboard = NSPasteboard.general
         pasteboard.clearContents()
@@ -365,7 +369,8 @@ final class MonitorViewModel: ObservableObject {
         let summary = SocialShareSummary.make(
             config: config,
             snapshot: snapshot,
-            now: now
+            now: now,
+            language: config.language
         )
         var components = URLComponents(string: "https://twitter.com/intent/tweet")
         components?.queryItems = [
@@ -406,7 +411,8 @@ final class MonitorViewModel: ObservableObject {
         RecoverySuggestion.make(
             message: settingsError,
             hasBaseURL: !settingsDraft.baseURL.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-            hasToken: !settingsDraft.authToken.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            hasToken: !settingsDraft.authToken.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+            language: settingsDraft.language
         )
     }
 
@@ -417,7 +423,8 @@ final class MonitorViewModel: ObservableObject {
         return RecoverySuggestion.make(
             message: snapshot.message,
             hasBaseURL: !config.baseURL.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-            hasToken: !config.authToken.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+            hasToken: !config.authToken.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+            language: config.language
         )
     }
 
@@ -454,7 +461,8 @@ final class MonitorViewModel: ObservableObject {
             subscriptionSummary: snapshot.subscriptionSummary,
             trend: snapshot.trend,
             models: snapshot.modelDistribution,
-            thresholds: config.insightThresholds
+            thresholds: config.insightThresholds,
+            language: config.language
         )
         insightNotifier.handle(insights: insights, settings: config.insightAlertSettings)
     }
@@ -492,7 +500,8 @@ final class MonitorViewModel: ObservableObject {
             snapshot,
             refreshIntervalSeconds: config.refreshIntervalSeconds,
             settings: config.insightAlertSettings,
-            now: now
+            now: now,
+            language: config.language
         )
     }
 

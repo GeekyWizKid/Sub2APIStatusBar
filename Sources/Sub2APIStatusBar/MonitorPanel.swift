@@ -300,7 +300,8 @@ struct MonitorPanel: View {
             subscriptionSummary: model.snapshot.subscriptionSummary,
             trend: model.snapshot.trend,
             models: model.snapshot.modelDistribution,
-            thresholds: model.config.insightThresholds
+            thresholds: model.config.insightThresholds,
+            language: model.config.language
         )
     }
 

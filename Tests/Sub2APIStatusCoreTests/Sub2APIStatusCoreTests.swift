@@ -1558,6 +1558,77 @@ private func pngSize(_ data: Data) -> (width: Int, height: Int)? {
     #expect(summary.shareText.contains("Das") == false)
 }
 
+@Test func generatedReportsCanRenderSimplifiedChineseWithoutSecrets() {
+    let config = AppConfig(
+        baseURL: "https://sub2api.example.com",
+        authToken: "secret-access-token",
+        refreshToken: "secret-refresh-token",
+        refreshIntervalSeconds: 30,
+        language: .zhHans
+    )
+    let snapshot = MonitorSnapshot(
+        mode: .user,
+        connected: true,
+        currentUser: CurrentUser(id: 1, email: "das@example.com", username: "Das", role: "user", balance: 300, status: "active"),
+        stats: DashboardStats(todayRequests: 42, todayTokens: 123_456, todayInputTokens: 1_000, todayOutputTokens: 2_000, todayCacheReadTokens: 3_000, todayActualCost: 3.14, rpm: 2, tpm: 100),
+        trend: nil,
+        modelDistribution: nil,
+        realtime: nil,
+        accountHealth: nil,
+        subscriptionSummary: nil,
+        lastUpdatedAt: Date(timeIntervalSince1970: 1_000),
+        message: nil
+    )
+
+    let usage = UsageReport.make(config: config, snapshot: snapshot, now: Date(timeIntervalSince1970: 1_060), language: .zhHans)
+    let diagnostics = DiagnosticReport.make(config: config, snapshot: snapshot, appVersion: "0.1.11", osVersion: "macOS 15.0", language: .zhHans)
+    let support = SupportBundleReport.make(config: config, snapshot: snapshot, appVersion: "0.1.11", osVersion: "macOS 15.0", language: .zhHans)
+    let share = SocialShareSummary.make(config: config, snapshot: snapshot, now: Date(timeIntervalSince1970: 1_060), language: .zhHans)
+
+    #expect(usage.contains("Sub2API 用量报告"))
+    #expect(usage.contains("状态"))
+    #expect(usage.contains("账户"))
+    #expect(diagnostics.contains("Sub2API Status Bar 诊断"))
+    #expect(diagnostics.contains("访问令牌: 存在") || diagnostics.contains("访问令牌：存在"))
+    #expect(support.contains("Sub2API Status Bar 支持包"))
+    #expect(support.contains("诊断报告只包含令牌是否存在"))
+    #expect(share.title.contains("AI 令牌"))
+    #expect(share.shareText.contains("不含提示词。不含密钥。"))
+
+    for output in [usage, diagnostics, support, share.shareText] {
+        #expect(output.contains("secret-access-token") == false)
+        #expect(output.contains("secret-refresh-token") == false)
+    }
+}
+
+@Test func recoveryChecklistAndInsightAlertsCanRenderSimplifiedChinese() {
+    let recovery = RecoverySuggestion.make(message: "401 unauthorized", hasBaseURL: true, hasToken: true, language: .zhHans)
+    let checklist = OnboardingChecklist.make(
+        form: LoginFormState(baseURL: "", email: "", password: ""),
+        manualToken: "",
+        language: .zhHans
+    )
+    let alert = InsightAlertPolicy(settings: .defaults).staleDataAlert(
+        from: MonitorSnapshot(
+            mode: .user,
+            connected: true,
+            stats: DashboardStats(todayRequests: 1),
+            lastUpdatedAt: Date(timeIntervalSince1970: 0),
+            message: nil
+        ),
+        refreshIntervalSeconds: 5,
+        lastAlertedAtByFingerprint: [:],
+        now: Date(timeIntervalSince1970: 30),
+        language: .zhHans
+    )
+
+    #expect(recovery.title == "重新登录")
+    #expect(checklist.steps.map(\.title) == ["服务器 URL", "账户", "密码或令牌"])
+    #expect(checklist.summary.contains("请补充"))
+    #expect(alert?.title == "数据已过期")
+    #expect(alert?.body.contains("未刷新") == true)
+}
+
 @Test func loginFormStateRequiresURLAccountAndPassword() {
     #expect(LoginFormState(baseURL: "", email: "a@example.com", password: "secret").canSubmit == false)
     #expect(LoginFormState(baseURL: "http://127.0.0.1:8080", email: "", password: "secret").canSubmit == false)
