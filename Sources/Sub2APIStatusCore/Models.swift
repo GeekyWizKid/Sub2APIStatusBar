@@ -1129,33 +1129,38 @@ public struct MonitorSnapshot: Equatable, Sendable {
     }
 
     public func statusLabel(now: Date, refreshIntervalSeconds: Double?) -> String {
+        statusLabel(now: now, refreshIntervalSeconds: refreshIntervalSeconds, language: .en)
+    }
+
+    public func statusLabel(now: Date, refreshIntervalSeconds: Double?, language: AppLanguage) -> String {
+        let strings = AppStrings(language: language)
         if !connected {
-            return "Disconnected"
+            return strings.disconnected
         }
 
         if isStale(now: now, refreshIntervalSeconds: refreshIntervalSeconds) {
-            return "Stale Data"
+            return strings.staleData
         }
 
         if let subscriptionSummary {
             if subscriptionSummary.highestProgress >= 0.95 {
-                return "Near Limit"
+                return strings.text(en: "Near Limit", zhHans: "接近上限")
             }
             if subscriptionSummary.highestProgress >= 0.8 {
-                return "High Usage"
+                return strings.text(en: "High Usage", zhHans: "高用量")
             }
             if subscriptionSummary.expiringSoonCount > 0 {
-                return "Expiring Soon"
+                return strings.text(en: "Expiring Soon", zhHans: "即将过期")
             }
         }
 
         return switch severity(now: now, refreshIntervalSeconds: refreshIntervalSeconds) {
         case .healthy:
-            "OK"
+            strings.text(en: "OK", zhHans: "正常")
         case .warning:
-            "Warn"
+            strings.text(en: "Warn", zhHans: "警告")
         case .error:
-            "Error"
+            strings.error
         }
     }
 
@@ -1172,47 +1177,57 @@ public struct MonitorSnapshot: Equatable, Sendable {
         now: Date,
         refreshIntervalSeconds: Double?
     ) -> String {
+        menuBarSummary(metric: metric, now: now, refreshIntervalSeconds: refreshIntervalSeconds, language: .en)
+    }
+
+    public func menuBarSummary(
+        metric: MenuBarMetric,
+        now: Date,
+        refreshIntervalSeconds: Double?,
+        language: AppLanguage
+    ) -> String {
+        let strings = AppStrings(language: language)
         guard connected else {
-            return "Sub2API \(statusLabel(now: now, refreshIntervalSeconds: refreshIntervalSeconds))"
+            return "Sub2API \(statusLabel(now: now, refreshIntervalSeconds: refreshIntervalSeconds, language: language))"
         }
 
-        let prefix = isStale(now: now, refreshIntervalSeconds: refreshIntervalSeconds) ? "Stale · " : ""
+        let prefix = isStale(now: now, refreshIntervalSeconds: refreshIntervalSeconds) ? strings.text(en: "Stale · ", zhHans: "过期 · ") : ""
 
         if metric == .quota, let subscriptionSummary {
-            return "\(prefix)\(StatusFormatters.percent(subscriptionSummary.highestProgress)) quota · \(subscriptionSummary.activeCount) subs"
+            return strings.text(en: "\(prefix)\(StatusFormatters.percent(subscriptionSummary.highestProgress)) quota · \(subscriptionSummary.activeCount) subs", zhHans: "\(prefix)\(StatusFormatters.percent(subscriptionSummary.highestProgress)) 配额 · \(subscriptionSummary.activeCount) 订阅")
         }
 
         if let stats {
             switch metric {
             case .automatic:
-                return "\(prefix)\(StatusFormatters.currency(stats.todayActualCost)) · \(StatusFormatters.menuBarCount(stats.todayRequests)) req · \(StatusFormatters.menuBarRate(stats.rpm)) RPM"
+                return strings.text(en: "\(prefix)\(StatusFormatters.currency(stats.todayActualCost)) · \(StatusFormatters.menuBarCount(stats.todayRequests)) req · \(StatusFormatters.menuBarRate(stats.rpm)) RPM", zhHans: "\(prefix)\(StatusFormatters.currency(stats.todayActualCost)) · \(StatusFormatters.menuBarCount(stats.todayRequests)) 请求 · \(StatusFormatters.menuBarRate(stats.rpm)) RPM")
             case .spend:
-                return "\(prefix)\(StatusFormatters.currency(stats.todayActualCost)) · \(StatusFormatters.menuBarCount(stats.todayRequests)) req"
+                return strings.text(en: "\(prefix)\(StatusFormatters.currency(stats.todayActualCost)) · \(StatusFormatters.menuBarCount(stats.todayRequests)) req", zhHans: "\(prefix)\(StatusFormatters.currency(stats.todayActualCost)) · \(StatusFormatters.menuBarCount(stats.todayRequests)) 请求")
             case .balance:
                 if let balance = currentUser?.balance {
                     if stats.todayActualCost > 0 {
                         return "\(prefix)\(StatusFormatters.currency(balance)) · \(String(format: "%.1fd", balance / stats.todayActualCost))"
                     }
-                    return "\(prefix)\(StatusFormatters.currency(balance)) · no spend"
+                    return strings.text(en: "\(prefix)\(StatusFormatters.currency(balance)) · no spend", zhHans: "\(prefix)\(StatusFormatters.currency(balance)) · 无花费")
                 }
-                return "\(prefix)\(StatusFormatters.currency(stats.todayActualCost)) · no balance"
+                return strings.text(en: "\(prefix)\(StatusFormatters.currency(stats.todayActualCost)) · no balance", zhHans: "\(prefix)\(StatusFormatters.currency(stats.todayActualCost)) · 无余额")
             case .quota:
                 if let subscriptionSummary {
-                    return "\(prefix)\(StatusFormatters.percent(subscriptionSummary.highestProgress)) quota · \(subscriptionSummary.activeCount) subs"
+                    return strings.text(en: "\(prefix)\(StatusFormatters.percent(subscriptionSummary.highestProgress)) quota · \(subscriptionSummary.activeCount) subs", zhHans: "\(prefix)\(StatusFormatters.percent(subscriptionSummary.highestProgress)) 配额 · \(subscriptionSummary.activeCount) 订阅")
                 }
-                return "\(prefix)\(StatusFormatters.currency(stats.todayActualCost)) · no quota"
+                return strings.text(en: "\(prefix)\(StatusFormatters.currency(stats.todayActualCost)) · no quota", zhHans: "\(prefix)\(StatusFormatters.currency(stats.todayActualCost)) · 无配额")
             case .tokens:
-                return "\(prefix)\(StatusFormatters.compactNumber(stats.todayTokens)) tok · \(StatusFormatters.compactNumber(Int64(stats.tpm))) TPM"
+                return strings.text(en: "\(prefix)\(StatusFormatters.compactNumber(stats.todayTokens)) tok · \(StatusFormatters.compactNumber(Int64(stats.tpm))) TPM", zhHans: "\(prefix)\(StatusFormatters.compactNumber(stats.todayTokens)) 令牌 · \(StatusFormatters.compactNumber(Int64(stats.tpm))) TPM")
             case .requests:
-                return "\(prefix)\(StatusFormatters.menuBarCount(stats.todayRequests)) req · \(StatusFormatters.menuBarRate(stats.rpm)) RPM"
+                return strings.text(en: "\(prefix)\(StatusFormatters.menuBarCount(stats.todayRequests)) req · \(StatusFormatters.menuBarRate(stats.rpm)) RPM", zhHans: "\(prefix)\(StatusFormatters.menuBarCount(stats.todayRequests)) 请求 · \(StatusFormatters.menuBarRate(stats.rpm)) RPM")
             }
         }
 
         if let subscriptionSummary {
-            return "\(prefix)\(subscriptionSummary.activeCount) subs · \(StatusFormatters.percent(subscriptionSummary.highestProgress)) peak"
+            return strings.text(en: "\(prefix)\(subscriptionSummary.activeCount) subs · \(StatusFormatters.percent(subscriptionSummary.highestProgress)) peak", zhHans: "\(prefix)\(subscriptionSummary.activeCount) 订阅 · 峰值 \(StatusFormatters.percent(subscriptionSummary.highestProgress))")
         }
 
-        return "Sub2API \(statusLabel(now: now, refreshIntervalSeconds: refreshIntervalSeconds))"
+        return "Sub2API \(statusLabel(now: now, refreshIntervalSeconds: refreshIntervalSeconds, language: language))"
     }
 
     public func isStale(now: Date, refreshIntervalSeconds: Double?) -> Bool {

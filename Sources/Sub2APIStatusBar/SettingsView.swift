@@ -5,6 +5,8 @@ struct SettingsView: View {
     @ObservedObject var model: MonitorViewModel
     @Environment(\.dismiss) private var dismiss
 
+    private var strings: AppStrings { AppStrings(language: model.settingsDraft.language) }
+
     var body: some View {
         VStack(spacing: 0) {
             header
@@ -52,7 +54,7 @@ struct SettingsView: View {
                 .frame(width: 34, height: 34)
                 .background(Color.blue.opacity(0.13), in: RoundedRectangle(cornerRadius: 8))
 
-            Text("Settings")
+            Text(strings.settings)
                 .font(.title2.bold())
 
             Spacer()
@@ -70,10 +72,10 @@ struct SettingsView: View {
     private var footer: some View {
         HStack {
             Spacer()
-            Button("Cancel") {
+            Button(strings.cancel) {
                 dismiss()
             }
-            Button("Save") {
+            Button(strings.save) {
                 model.saveSettings()
                 dismiss()
             }
@@ -89,8 +91,8 @@ struct AccountSettingsSection: View {
     @ObservedObject var model: MonitorViewModel
 
     var body: some View {
-        SettingsSection(title: "Accounts") {
-            SettingsControlRow(title: "Active Account") {
+        SettingsSection(title: AppStrings(language: model.settingsDraft.language).accounts) {
+            SettingsControlRow(title: AppStrings(language: model.settingsDraft.language).text(en: "Active Account", zhHans: "当前账户")) {
                 Picker("", selection: Binding(
                     get: { model.config.selectedAccountID ?? "" },
                     set: { id in
@@ -114,23 +116,36 @@ struct AccountSettingsSection: View {
 struct GeneralSettingsSection: View {
     @ObservedObject var model: MonitorViewModel
 
+    private var strings: AppStrings { AppStrings(language: model.settingsDraft.language) }
+
     var body: some View {
-        SettingsSection(title: "General") {
+        SettingsSection(title: strings.general) {
             VStack(spacing: 8) {
-                SettingsControlRow(title: "Base URL") {
+                SettingsControlRow(title: strings.baseURL) {
                     TextField("https://sub2api.example.com", text: $model.settingsDraft.baseURL)
                         .textFieldStyle(.roundedBorder)
                         .frame(maxWidth: .infinity)
                 }
 
-                SettingsControlRow(title: "Menu Bar") {
-                    Toggle("Show text", isOn: $model.settingsDraft.showsMenuBarText)
+                SettingsControlRow(title: strings.languageSetting) {
+                    Picker("", selection: $model.settingsDraft.language) {
+                        ForEach(AppLanguage.allCases) { language in
+                            Text(strings.languageDisplayName(language)).tag(language)
+                        }
+                    }
+                    .pickerStyle(.segmented)
+                    .controlSize(.small)
+                    .frame(maxWidth: 320, alignment: .leading)
                 }
 
-                SettingsControlRow(title: "Metric") {
+                SettingsControlRow(title: strings.menuBar) {
+                    Toggle(strings.showText, isOn: $model.settingsDraft.showsMenuBarText)
+                }
+
+                SettingsControlRow(title: strings.metric) {
                     Picker("", selection: $model.settingsDraft.menuBarMetric) {
                         ForEach(MenuBarMetric.allCases) { metric in
-                            Text(metric.displayName).tag(metric)
+                            Text(strings.menuBarMetricDisplayName(metric)).tag(metric)
                         }
                     }
                     .pickerStyle(.segmented)
@@ -139,14 +154,14 @@ struct GeneralSettingsSection: View {
                     .frame(maxWidth: .infinity)
                 }
 
-                SettingsControlRow(title: "Startup") {
-                    Toggle("Launch at login", isOn: Binding(
+                SettingsControlRow(title: strings.startup) {
+                    Toggle(strings.launchAtLogin, isOn: Binding(
                         get: { model.launchAtLoginEnabled },
                         set: { model.setLaunchAtLogin($0) }
                     ))
                 }
 
-                SettingsControlRow(title: "Refresh") {
+                SettingsControlRow(title: strings.refresh) {
                     Slider(value: $model.settingsDraft.refreshIntervalSeconds, in: 5...300, step: 5)
                         .frame(maxWidth: .infinity)
                     Text("\(Int(model.settingsDraft.refreshIntervalSeconds))s")
@@ -154,8 +169,8 @@ struct GeneralSettingsSection: View {
                         .frame(width: 42, alignment: .trailing)
                 }
 
-                SettingsControlRow(title: "Token") {
-                    SecureField("Bearer Token", text: $model.settingsDraft.authToken)
+                SettingsControlRow(title: strings.token) {
+                    SecureField(strings.bearerToken, text: $model.settingsDraft.authToken)
                         .textFieldStyle(.roundedBorder)
                         .frame(maxWidth: .infinity)
                 }
@@ -172,23 +187,23 @@ struct AlertSettingsSection: View {
     @ObservedObject var model: MonitorViewModel
 
     var body: some View {
-        SettingsSection(title: "Alerts") {
+        SettingsSection(title: AppStrings(language: model.settingsDraft.language).alerts) {
             VStack(spacing: 8) {
-                SettingsControlRow(title: "Notify") {
-                    Toggle("Usage insights", isOn: $model.settingsDraft.insightAlertSettings.isEnabled)
+                SettingsControlRow(title: AppStrings(language: model.settingsDraft.language).notify) {
+                    Toggle(AppStrings(language: model.settingsDraft.language).usageInsights, isOn: $model.settingsDraft.insightAlertSettings.isEnabled)
                 }
 
-                SettingsControlRow(title: "Level") {
+                SettingsControlRow(title: AppStrings(language: model.settingsDraft.language).text(en: "Level", zhHans: "级别")) {
                     Picker("", selection: $model.settingsDraft.insightAlertSettings.minimumSeverity) {
-                        Text("Warning").tag(MonitorSeverity.warning)
-                        Text("Error only").tag(MonitorSeverity.error)
+                        Text(AppStrings(language: model.settingsDraft.language).warning).tag(MonitorSeverity.warning)
+                        Text(AppStrings(language: model.settingsDraft.language).errorOnly).tag(MonitorSeverity.error)
                     }
                     .pickerStyle(.segmented)
                     .controlSize(.small)
                     .frame(maxWidth: 320, alignment: .leading)
                 }
 
-                SettingsControlRow(title: "Quiet") {
+                SettingsControlRow(title: AppStrings(language: model.settingsDraft.language).text(en: "Quiet", zhHans: "静默")) {
                     Slider(value: $model.settingsDraft.insightAlertSettings.cooldownMinutes, in: 5...360, step: 5)
                         .frame(maxWidth: .infinity)
                     Text("\(Int(model.settingsDraft.insightAlertSettings.cooldownMinutes))m")
@@ -206,7 +221,7 @@ struct InsightSettingsSection: View {
     @ObservedObject var model: MonitorViewModel
 
     var body: some View {
-        SettingsSection(title: "Insights") {
+        SettingsSection(title: AppStrings(language: model.settingsDraft.language).insights) {
             VStack(spacing: 8) {
                 ThresholdSliderRow(
                     title: "Quota warn",
@@ -430,7 +445,7 @@ struct LoginSettingsSection: View {
     let dismiss: DismissAction
 
     var body: some View {
-        SettingsSection(title: "Login") {
+        SettingsSection(title: AppStrings(language: model.settingsDraft.language).login) {
             TextField("Email", text: $model.loginEmail)
                 .textFieldStyle(.roundedBorder)
             SecureField("Password", text: $model.loginPassword)
@@ -438,7 +453,7 @@ struct LoginSettingsSection: View {
             Button {
                 model.loginAndSave()
             } label: {
-                Label("Login and Save Account", systemImage: "person.crop.circle.badge.plus")
+                Label(AppStrings(language: model.settingsDraft.language).loginAndSaveAccount, systemImage: "person.crop.circle.badge.plus")
             }
             .disabled(!LoginFormState(baseURL: model.settingsDraft.baseURL, email: model.loginEmail, password: model.loginPassword).canSubmit || model.isLoggingIn)
 
@@ -446,7 +461,7 @@ struct LoginSettingsSection: View {
                 model.disconnect()
                 dismiss()
             } label: {
-                Label("Remove Current Account", systemImage: "person.crop.circle.badge.xmark")
+                Label(AppStrings(language: model.settingsDraft.language).removeCurrentAccount, systemImage: "person.crop.circle.badge.xmark")
             }
             .disabled(model.config.selectedAccountID == nil && model.config.authToken.isEmpty && model.settingsDraft.authToken.isEmpty)
         }
@@ -457,20 +472,20 @@ struct DiagnosticsSettingsSection: View {
     @ObservedObject var model: MonitorViewModel
 
     var body: some View {
-        SettingsSection(title: "Diagnostics") {
+        SettingsSection(title: AppStrings(language: model.settingsDraft.language).diagnostics) {
             VStack(alignment: .leading, spacing: 8) {
                 HStack {
                     Button {
                         model.copySocialShareCard()
                     } label: {
-                        Label("Copy Share Card", systemImage: "square.and.arrow.up")
+                        Label(AppStrings(language: model.settingsDraft.language).copyShareCard, systemImage: "square.and.arrow.up")
                     }
                     .disabled(!model.snapshot.connected)
 
                     Button {
                         model.copyUsageReport()
                     } label: {
-                        Label("Copy Usage Report", systemImage: "chart.line.text.clipboard")
+                        Label(AppStrings(language: model.settingsDraft.language).copyUsageReport, systemImage: "chart.line.text.clipboard")
                     }
                     .disabled(!model.snapshot.connected)
                 }
@@ -479,19 +494,19 @@ struct DiagnosticsSettingsSection: View {
                     Button {
                         model.copyDiagnostics()
                     } label: {
-                        Label("Copy Diagnostics", systemImage: "doc.on.doc")
+                        Label(AppStrings(language: model.settingsDraft.language).copyDiagnostics, systemImage: "doc.on.doc")
                     }
 
                     Button {
                         model.copySupportBundle()
                     } label: {
-                        Label("Copy Support Bundle", systemImage: "doc.text")
+                        Label(AppStrings(language: model.settingsDraft.language).copySupportBundle, systemImage: "doc.text")
                     }
 
                     Button {
                         model.revealConfigFile()
                     } label: {
-                        Label("Show Config", systemImage: "folder")
+                        Label(AppStrings(language: model.settingsDraft.language).showConfig, systemImage: "folder")
                     }
                 }
             }
@@ -504,7 +519,7 @@ struct UpdateSettingsSection: View {
     @ObservedObject var model: MonitorViewModel
 
     var body: some View {
-        SettingsSection(title: "Updates") {
+        SettingsSection(title: AppStrings(language: model.settingsDraft.language).updates) {
             HStack {
                 Spacer()
                 if model.isCheckingForUpdates {
@@ -531,7 +546,7 @@ struct UpdateSettingsSection: View {
                     .font(.callout)
                     .foregroundStyle(.secondary)
             } else {
-                Text("Checks GitHub Releases for newer versions.")
+                Text(AppStrings(language: model.settingsDraft.language).githubReleaseCheck)
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }
@@ -540,7 +555,7 @@ struct UpdateSettingsSection: View {
                 Button {
                     model.checkForUpdates()
                 } label: {
-                    Label("Check Now", systemImage: "arrow.clockwise")
+                    Label(AppStrings(language: model.settingsDraft.language).checkNow, systemImage: "arrow.clockwise")
                 }
                 .disabled(model.isCheckingForUpdates)
 
@@ -548,7 +563,7 @@ struct UpdateSettingsSection: View {
                     Button {
                         model.openLatestRelease()
                     } label: {
-                        Label("Open Release", systemImage: "safari")
+                        Label(AppStrings(language: model.settingsDraft.language).openRelease, systemImage: "safari")
                     }
                 }
             }
@@ -559,7 +574,10 @@ struct UpdateSettingsSection: View {
 
 struct UpdateAvailableBanner: View {
     let info: UpdateInfo
+    var language: AppLanguage = .en
     let openRelease: () -> Void
+
+    private var strings: AppStrings { AppStrings(language: language) }
 
     var body: some View {
         HStack(spacing: 10) {
@@ -569,7 +587,7 @@ struct UpdateAvailableBanner: View {
             VStack(alignment: .leading, spacing: 2) {
                 Text(info.statusText)
                     .font(.callout.weight(.semibold))
-                Text("Download the latest release from GitHub.")
+                Text(strings.downloadLatestRelease)
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -580,7 +598,7 @@ struct UpdateAvailableBanner: View {
                 Image(systemName: "safari")
             }
             .buttonStyle(.borderless)
-            .help("Open release")
+            .help(strings.openRelease)
         }
         .padding(10)
         .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 8))

@@ -3,6 +3,9 @@ import Sub2APIStatusCore
 
 struct SubscriptionQuotaCard: View {
     let item: SubscriptionSummaryItem
+    var language: AppLanguage = .en
+
+    private var strings: AppStrings { AppStrings(language: language) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -14,7 +17,7 @@ struct SubscriptionQuotaCard: View {
                     .font(.callout.weight(.semibold))
                 Spacer()
                 StatusPill(
-                    text: item.status == "active" ? "Active" : item.status,
+                    text: item.status == "active" ? strings.text(en: "Active", zhHans: "活跃") : item.status,
                     color: item.status == "active" ? .green : .secondary
                 )
             }
@@ -22,7 +25,7 @@ struct SubscriptionQuotaCard: View {
             quotaSummary
 
             ForEach(quotaWindows, id: \.title) { window in
-                QuotaProgressRow(window: window)
+                QuotaProgressRow(window: window, language: language)
             }
         }
     }
@@ -30,21 +33,21 @@ struct SubscriptionQuotaCard: View {
     private var quotaWindows: [QuotaWindowDisplay] {
         [
             QuotaWindowDisplay(
-                title: "Daily",
+                title: strings.text(en: "Daily", zhHans: "每日"),
                 used: item.dailyUsedUSD,
                 limit: item.dailyLimitUSD,
                 progress: item.dailyProgress,
                 resetInSeconds: item.dailyResetInSeconds
             ),
             QuotaWindowDisplay(
-                title: "Weekly",
+                title: strings.text(en: "Weekly", zhHans: "每周"),
                 used: item.weeklyUsedUSD,
                 limit: item.weeklyLimitUSD,
                 progress: item.weeklyProgress,
                 resetInSeconds: item.weeklyResetInSeconds
             ),
             QuotaWindowDisplay(
-                title: "Monthly",
+                title: strings.text(en: "Monthly", zhHans: "每月"),
                 used: item.monthlyUsedUSD,
                 limit: item.monthlyLimitUSD,
                 progress: item.monthlyProgress,
@@ -65,7 +68,7 @@ struct SubscriptionQuotaCard: View {
             Spacer()
 
             if let days = item.daysRemaining {
-                Label("\(days)d left", systemImage: "calendar.badge.clock")
+                Label(strings.daysLeft(days), systemImage: "calendar.badge.clock")
                     .foregroundStyle(days <= 3 ? .orange : .secondary)
             }
         }
@@ -90,6 +93,9 @@ struct SubscriptionQuotaCard: View {
 
 struct QuotaProgressRow: View {
     let window: QuotaWindowDisplay
+    var language: AppLanguage = .en
+
+    private var strings: AppStrings { AppStrings(language: language) }
 
     private var tint: Color {
         switch window.severity {
@@ -133,7 +139,7 @@ struct QuotaProgressRow: View {
             .lineLimit(1)
             .minimumScaleFactor(0.75)
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel("\(window.title) quota \(window.percentText), \(window.remainingText)")
+            .accessibilityLabel(strings.quotaAccessibility(title: window.title, percent: window.percentText, remaining: window.remainingText))
         }
     }
 }

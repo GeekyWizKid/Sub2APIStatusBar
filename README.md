@@ -9,6 +9,7 @@ Sub2API Status Bar is a macOS menu bar companion for Sub2API users. It keeps dai
 ## Highlights
 
 - Native macOS menu bar app with a compact SwiftUI popover
+- In-app language setting with Auto, English, and Simplified Chinese options
 - Usage Insights that turn balance, quotas, monthly budget, spend trend, usage trend, model concentration, and latency into prioritized signals
 - Local proactive alerts for warning/error insights, with severity and quiet-period controls
 - Stale-data guardrail so the menu bar and local alerts warn when the last successful refresh is too old
@@ -81,6 +82,7 @@ To switch accounts or remove saved credentials, open Settings and choose **Disco
 
 Settings also includes:
 
+- **Language** to use Auto, English, or Simplified Chinese for app UI, menu bar status, local alerts, reports, diagnostics, support bundles, and share cards
 - **Show text in menu bar** for a compact always-visible usage summary
 - **Metric** to choose whether the menu bar emphasizes Auto, Spend, Balance, Quota, Tokens, or Requests
 - **Notify on insights** to receive local macOS alerts when important usage signals cross the configured level

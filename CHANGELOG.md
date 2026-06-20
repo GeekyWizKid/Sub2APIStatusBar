@@ -2,6 +2,9 @@
 
 ## Unreleased
 
+- Added an in-app language setting with Auto, English, and Simplified Chinese options.
+- Localized the main app UI, menu bar status text, local insight notifications, recovery guidance, usage reports, diagnostics, support bundles, and social share copy/card labels.
+
 ## v0.1.11
 
 - Added a Simplified Chinese README and language switch links between English and Chinese docs.

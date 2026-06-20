@@ -21,6 +21,7 @@ struct MetricItem: Identifiable {
 
 struct UserAccountCard: View {
     let user: CurrentUser
+    var language: AppLanguage = .en
 
     private var displayName: String {
         guard let username = user.username, !username.isEmpty else {
@@ -52,7 +53,7 @@ struct UserAccountCard: View {
 
             if let status = user.status, !status.isEmpty {
                 StatusPill(
-                    text: status.capitalized,
+                    text: status.lowercased() == "active" ? AppStrings(language: language).text(en: "Active", zhHans: "活跃") : status.capitalized,
                     color: status.lowercased() == "active" ? .green : .secondary
                 )
             }
@@ -127,11 +128,14 @@ private struct SafeSystemImage: View {
 
 struct UsageInsightsView: View {
     let insights: UsageInsights
+    var language: AppLanguage = .en
+
+    private var strings: AppStrings { AppStrings(language: language) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline) {
-                Label("Usage Insights", systemImage: "sparkles")
+                Label(strings.usageInsights, systemImage: "sparkles")
                     .font(.system(size: 14, weight: .semibold))
                 Spacer()
                 Text(insights.headline)

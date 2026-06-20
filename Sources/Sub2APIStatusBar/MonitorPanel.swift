@@ -3,6 +3,8 @@ import Sub2APIStatusCore
 
 struct MonitorPanel: View {
     @ObservedObject var model: MonitorViewModel
+
+    private var strings: AppStrings { AppStrings(language: model.config.language) }
     @State private var showingSettings = false
 
     var body: some View {
@@ -28,18 +30,19 @@ struct MonitorPanel: View {
                                         stats: model.snapshot.stats,
                                         balanceText: balanceText,
                                         quotaText: quotaHeadline,
+                                        language: model.config.language,
                                         tokenBreakdown: tokenBreakdown
                                     )
 
                                     shareToolbar
 
                                     SectionBlock(title: "Usage Trend") {
-                                        UsageTrendSection(state: UsageTrendDisplayState.make(points: model.snapshot.trend))
+                                        UsageTrendSection(state: UsageTrendDisplayState.make(points: model.snapshot.trend), language: model.config.language)
                                     }
                                 }
 
                                 if let updateInfo = model.updateInfo, updateInfo.isUpdateAvailable {
-                                    UpdateAvailableBanner(info: updateInfo) {
+                                    UpdateAvailableBanner(info: updateInfo, language: model.config.language) {
                                         model.openLatestRelease()
                                     }
                                 }
@@ -84,7 +87,7 @@ struct MonitorPanel: View {
                 Text(activeAccountTitle)
                     .font(.system(size: 15, weight: .semibold))
                     .lineLimit(1)
-                Text(model.snapshot.connected ? lastUpdatedText : "Disconnected")
+                Text(model.snapshot.connected ? lastUpdatedText : strings.disconnected)
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -101,7 +104,7 @@ struct MonitorPanel: View {
                 Image(systemName: model.isRefreshing ? "arrow.triangle.2.circlepath" : "arrow.clockwise")
             }
             .disabled(model.isRefreshing)
-            .help("Refresh")
+            .help(strings.refresh)
 
             Button {
                 model.settingsDraft = model.config
@@ -109,7 +112,7 @@ struct MonitorPanel: View {
             } label: {
                 Image(systemName: "gearshape")
             }
-            .help("Settings")
+            .help(strings.settings)
         }
         .buttonStyle(.borderless)
         .padding(.horizontal, 18)
@@ -125,11 +128,11 @@ struct MonitorPanel: View {
     private var statusSection: some View {
         VStack(alignment: .leading, spacing: 12) {
             if model.config.authToken.isEmpty {
-                Text("Set Base URL and token to start monitoring.")
+                Text(strings.setBaseURLAndToken)
                     .font(.callout)
                     .foregroundStyle(.secondary)
             } else if model.snapshot.connected {
-                UsageInsightsView(insights: usageInsights)
+                UsageInsightsView(insights: usageInsights, language: model.config.language)
             }
         }
     }
@@ -140,19 +143,19 @@ struct MonitorPanel: View {
                 Button {
                     model.copySocialShareCard()
                 } label: {
-                    Label("Share Card", systemImage: "square.and.arrow.up")
+                    Label(strings.shareCard, systemImage: "square.and.arrow.up")
                 }
 
                 Button {
                     model.copyUsageReport()
                 } label: {
-                    Label("Report", systemImage: "doc.on.doc")
+                    Label(strings.report, systemImage: "doc.on.doc")
                 }
 
                 Button {
                     model.openSocialShareDraft()
                 } label: {
-                    Label("Post", systemImage: "paperplane")
+                    Label(strings.post, systemImage: "paperplane")
                 }
 
                 Spacer()
@@ -176,11 +179,11 @@ struct MonitorPanel: View {
     private var userSection: some View {
         VStack(alignment: .leading, spacing: 14) {
             if let user = model.snapshot.currentUser {
-                UserAccountCard(user: user)
+                UserAccountCard(user: user, language: model.config.language)
             }
 
             if let stats = model.snapshot.stats {
-                Text("Details")
+                Text(strings.details)
                     .font(.system(size: 14, weight: .semibold))
                     .foregroundStyle(.primary)
                 MetricGrid(items: [
@@ -209,14 +212,14 @@ struct MonitorPanel: View {
                 SectionBlock(title: "Subscriptions") {
                     VStack(spacing: 10) {
                         ForEach(summary.subscriptions.prefix(5)) { item in
-                            SubscriptionQuotaCard(item: item)
+                            SubscriptionQuotaCard(item: item, language: model.config.language)
                         }
                     }
                 }
             }
 
             if let models = model.snapshot.modelDistribution, !models.isEmpty {
-                ModelDistributionView(models: models)
+                ModelDistributionView(models: models, language: model.config.language)
             }
         }
     }
@@ -226,7 +229,7 @@ struct MonitorPanel: View {
             Button {
                 model.openDashboard()
             } label: {
-                Label("Open", systemImage: "safari")
+                Label(strings.open, systemImage: "safari")
             }
             .disabled(model.config.baseURL.isEmpty)
 
@@ -235,7 +238,7 @@ struct MonitorPanel: View {
             Button {
                 model.quit()
             } label: {
-                Label("Quit", systemImage: "power")
+                Label(strings.quit, systemImage: "power")
             }
         }
         .buttonStyle(.borderless)
@@ -287,10 +290,10 @@ struct MonitorPanel: View {
 
     private var quotaHeadline: String {
         guard let summary = model.snapshot.subscriptionSummary else {
-            return "No quota data"
+            return strings.text(en: "No quota data", zhHans: "暂无配额数据")
         }
         let progress = StatusFormatters.percent(summary.highestProgress)
-        return "\(progress) peak"
+        return strings.text(en: "\(progress) peak", zhHans: "峰值 \(progress)")
     }
 
     private var usageInsights: UsageInsights {
@@ -300,7 +303,8 @@ struct MonitorPanel: View {
             subscriptionSummary: model.snapshot.subscriptionSummary,
             trend: model.snapshot.trend,
             models: model.snapshot.modelDistribution,
-            thresholds: model.config.insightThresholds
+            thresholds: model.config.insightThresholds,
+            language: model.config.language
         )
     }
 
@@ -345,7 +349,7 @@ struct AccountSwitcher: View {
             Image(systemName: "person.2")
         }
         .menuStyle(.borderlessButton)
-        .help("Switch account")
+        .help(AppStrings(language: model.config.language).text(en: "Switch account", zhHans: "切换账户"))
     }
 }
 
@@ -355,14 +359,17 @@ struct OverviewCard: View {
     let stats: DashboardStats?
     let balanceText: String
     let quotaText: String
+    let language: AppLanguage
     let tokenBreakdown: (Int64, Int64) -> String
+
+    private var strings: AppStrings { AppStrings(language: language) }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 18) {
             HStack(alignment: .top) {
                 VStack(alignment: .leading, spacing: 4) {
                     StatusPill(text: statusText, color: statusColor, systemImage: "circle.fill")
-                    Text("Today")
+                    Text(strings.today)
                         .font(.system(size: 12, weight: .medium))
                         .foregroundStyle(.secondary)
                 }
@@ -372,7 +379,7 @@ struct OverviewCard: View {
                 VStack(alignment: .trailing, spacing: 2) {
                     Text(balanceText)
                         .font(.system(size: 17, weight: .bold, design: .rounded).monospacedDigit())
-                    Text("balance")
+                    Text(strings.balance)
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                 }
@@ -385,15 +392,15 @@ struct OverviewCard: View {
                         .foregroundStyle(.primary)
                         .lineLimit(1)
                         .minimumScaleFactor(0.68)
-                    Text("tokens")
+                    Text(strings.tokens)
                         .font(.system(size: 16, weight: .semibold, design: .rounded))
                         .foregroundStyle(.secondary)
                 }
 
                 HStack(spacing: 10) {
-                    OverviewStat(title: "Spend", value: StatusFormatters.preciseCurrency(stats.todayActualCost), color: .green)
-                    OverviewStat(title: "Requests", value: StatusFormatters.menuBarCount(stats.todayRequests), color: .blue)
-                    OverviewStat(title: "Quota", value: quotaText, color: .orange)
+                    OverviewStat(title: strings.text(en: "Spend", zhHans: "花费"), value: StatusFormatters.preciseCurrency(stats.todayActualCost), color: .green)
+                    OverviewStat(title: strings.text(en: "Requests", zhHans: "请求"), value: StatusFormatters.menuBarCount(stats.todayRequests), color: .blue)
+                    OverviewStat(title: strings.text(en: "Quota", zhHans: "配额"), value: quotaText, color: .orange)
                 }
 
                 Text(tokenBreakdown(stats.todayInputTokens, stats.todayOutputTokens))
@@ -401,7 +408,7 @@ struct OverviewCard: View {
                     .foregroundStyle(.secondary)
                     .lineLimit(1)
             } else {
-                Text("Waiting for usage data.")
+                Text(strings.waitingForUsageData)
                     .font(.callout)
                     .foregroundStyle(.secondary)
             }

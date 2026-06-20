@@ -27,14 +27,16 @@ final class InsightNotifier {
         _ snapshot: MonitorSnapshot,
         refreshIntervalSeconds: Double,
         settings: InsightAlertSettings,
-        now: Date = Date()
+        now: Date = Date(),
+        language: AppLanguage = .en
     ) {
         let policy = InsightAlertPolicy(settings: settings)
         guard let alert = policy.staleDataAlert(
             from: snapshot,
             refreshIntervalSeconds: refreshIntervalSeconds,
             lastAlertedAtByFingerprint: lastAlertedAtByFingerprint,
-            now: now
+            now: now,
+            language: language
         ) else {
             return
         }

@@ -9,6 +9,7 @@ Sub2API Status Bar 是一款面向 Sub2API 用户的 macOS 菜单栏助手。它
 ## 亮点
 
 - 原生 macOS 菜单栏应用，带紧凑的 SwiftUI 弹窗
+- 应用内语言设置，支持 Auto、English 和简体中文
 - Usage Insights 会把余额、额度、月度预算、花费趋势、用量趋势、模型成本集中度和延迟转成优先级信号
 - 本地主动提醒，支持 warning/error 级别和静默间隔设置
 - 数据过期保护：最近一次刷新太久时，菜单栏和本地提醒会提示数据已陈旧
@@ -81,6 +82,7 @@ swift run Sub2APIStatusBar
 
 Settings 还包含：
 
+- **Language**：为应用 UI、菜单栏状态、本地提醒、报告、诊断、支持包和分享卡片选择 Auto、English 或简体中文
 - **Show text in menu bar**：在菜单栏显示紧凑用量摘要
 - **Metric**：选择菜单栏优先展示 Auto、Spend、Balance、Quota、Tokens 或 Requests
 - **Notify on insights**：重要用量信号达到设定级别时发送本地 macOS 通知
